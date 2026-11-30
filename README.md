@@ -16,6 +16,7 @@ The extension does not ask the Gmail server. Instead, it looks for the same mess
 
 - The folder you are viewing the message from is shown first as a grey chip; the other labels are shown as purple chips.
 - Nothing is shown for accounts that are not Google accounts (POP3, other mail services, Local Folders).
+- When you read a message in one folder, its copies in the other label folders are marked read as well, so they no longer count as unread there. Marking a message unread again is not propagated.
 
 ### Recommended setting: check all folders for new mail
 
@@ -59,12 +60,13 @@ Copying, moving or deleting messages, receiving new mail, folder changes and set
 | A label just added in Gmail on the web is not shown | Same as above (the server change has not been synchronized yet) | Same as above |
 | No labels are shown at all | The account was not recognized as a Google account (POP3 account, non-IMAP account, failed MX lookup for the domain) | Make sure it is an IMAP account. If it was a network problem, open the message again after 5 minutes. |
 | All Mail / Spam / Trash are not shown as labels | They are excluded by default | Turn off the exclusion in the settings if you need them (All Mail can be slow). |
+| A message read in one folder still shows as unread in another | That folder is excluded in the settings (All Mail / Spam / Trash), has not been synchronized yet, or more than 50 messages were marked read at once | Open that folder once, or mark the message read there. |
 | Labels of the open message do not change | Labels already shown are refreshed only when the message is copied, moved, deleted or received in Thunderbird; folder and settings changes do not refresh them | Select another message, then open this one again. |
 
 ## Privacy
 
 - The only network traffic is an MX lookup at `dns.google` for the **domain** of accounts that have no `[Gmail]` folder and whose address is not `gmail.com`/`googlemail.com`.
-- Only the settings above are stored. Messages and folders are never modified.
+- Only the settings above are stored. The only change made to your mail is marking the other copies of a message you read as read; messages are never moved, copied or deleted, and folders are never modified.
 
 ## Build
 

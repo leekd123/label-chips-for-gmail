@@ -2,6 +2,7 @@
 
 import { CONTENT_JS, registerInvalidationListeners } from "./invalidation.js";
 import { invalidateAllLabels } from "./label-service.js";
+import { handleMessageUpdated } from "./read-sync.js";
 import { forgetTab, handleRuntimeMessage } from "./request-handler.js";
 import { loadSettings, watchSettings } from "./settings.js";
 
@@ -12,6 +13,7 @@ const CONTENT_CSS = "/src/content/labels.css";
 browser.runtime.onMessage.addListener(handleRuntimeMessage);
 browser.tabs.onRemoved.addListener((tabId) => forgetTab(tabId));
 registerInvalidationListeners();
+browser.messages.onUpdated.addListener(handleMessageUpdated);
 
 // 2. Settings: start loading (not awaited) and watch for changes.
 loadSettings();

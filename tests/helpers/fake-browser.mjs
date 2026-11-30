@@ -53,6 +53,8 @@ export function createFakeBrowser() {
     accounts: new Map(), // accountId -> MailAccount
     folders: new Map(), // accountId -> MailFolder[]
     contents: new Map(), // folderId -> Set<headerMessageId>
+    unread: new Map(), // folderId -> Set<headerMessageId> of unread copies
+    failingUpdates: new Set(), // folderIds whose messages.update throws
     emptyPagesBefore: new Map(), // folderId -> number of empty pages (with id) before the final one
     failingFolders: new Set(), // folderIds whose query throws
     displayed: new Map(), // tabId -> MessageHeader | Error
@@ -71,6 +73,7 @@ export function createFakeBrowser() {
       query: [],
       continueList: [],
       abortList: [],
+      update: [],
       fetch: [],
       accountsGet: [],
       foldersQuery: [],
@@ -85,13 +88,17 @@ export function createFakeBrowser() {
   };
 
   const lists = new Map(); // listId -> { remaining, folderId, headerMessageId } | { page }
+  const issued = new Map(); // message id -> MessageHeader handed out
 
   function headerFor(folder, headerMessageId) {
-    return {
+    const header = {
       id: nextMessageId++,
       headerMessageId,
+      read: !world.unread.get(folder.id)?.has(headerMessageId),
       folder: { id: folder.id, accountId: folder.accountId, path: folder.path },
     };
+    issued.set(header.id, header);
+    return header;
   }
 
   function finalPage(folderId, headerMessageId) {
@@ -158,10 +165,21 @@ export function createFakeBrowser() {
       world.calls.abortList.push(listId);
       return Promise.resolve();
     },
+    async update(messageId, newProperties) {
+      const header = issued.get(messageId);
+      if (!header) throw new Error(`unknown message ${messageId}`);
+      world.calls.update.push({ folderId: header.folder.id, headerMessageId: header.headerMessageId, ...newProperties });
+      if (world.failingUpdates.has(header.folder.id)) throw new Error(`update failed for ${header.folder.id}`);
+      // Like Thunderbird, report the change of this copy back through onUpdated.
+      if (newProperties.read && world.unread.get(header.folder.id)?.delete(header.headerMessageId)) {
+        messages.onUpdated.fire({ ...header, read: true }, { read: true });
+      }
+    },
     onMoved: createEvent(),
     onCopied: createEvent(),
     onDeleted: createEvent(),
     onNewMailReceived: createEvent(),
+    onUpdated: createEvent(),
   };
 
   const storageOnChanged = createEvent();
@@ -294,6 +312,22 @@ export function createFakeBrowser() {
     return headerMessageId;
   }
 
+  /** Marks the copies in the given folders unread. */
+  function markUnread(account, paths, headerMessageId) {
+    for (const path of paths) {
+      const folderId = account.folder(path).id;
+      if (!world.unread.has(folderId)) world.unread.set(folderId, new Set());
+      world.unread.get(folderId).add(headerMessageId);
+    }
+  }
+
+  /** Simulates the user reading the copy in `path`: fires messages.onUpdated. */
+  function readIn(account, path, headerMessageId) {
+    const folder = account.folder(path);
+    world.unread.get(folder.id)?.delete(headerMessageId);
+    messages.onUpdated.fire(headerFor(folder, headerMessageId), { read: true });
+  }
+
   /** Makes `tabId` display the copy of `headerMessageId` in `path`. */
   function display(tabId, account, path, headerMessageId) {
     const header = headerFor(account.folder(path), headerMessageId);
@@ -317,7 +351,7 @@ export function createFakeBrowser() {
     return world.calls.query.filter((q) => q.headerMessageId === headerMessageId);
   }
 
-  return { browser, fetch, world, addAccount, addMessage, display, nextQuery, registerListPage, queriesFor, headerFor };
+  return { browser, fetch, world, addAccount, addMessage, display, nextQuery, registerListPage, queriesFor, headerFor, markUnread, readIn };
 }
 
 /** Creates a fake and installs it as the global `browser` and `fetch`. */

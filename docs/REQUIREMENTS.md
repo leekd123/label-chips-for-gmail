@@ -2,7 +2,7 @@
 
 [한국어](REQUIREMENTS.ko.md) | **English**
 
-Target version: 0.1.2
+Target version: 0.2.0
 This document specifies the extension so it can be implemented from scratch. It describes both the behavior users observe and the internal rules needed to guarantee that behavior.
 `[Required]` marks items that must be followed; `[Free]` marks items left to the implementer. Behavior rules without a mark are treated as `[Required]`.
 
@@ -13,6 +13,7 @@ This document specifies the extension so it can be implemented from scratch. It 
 - When a message from a Gmail/Google Workspace **IMAP** account is opened, the Gmail labels of that message are shown as chips at the very top of the message body.
 - Gmail labels appear as folders in Thunderbird. The extension therefore finds "the folders that contain a message with the same `Message-ID`" and shows those folder paths as labels.
 - Nothing is shown for accounts that are not Google accounts.
+- When a message becomes read in one folder, its unread copies in the other label folders are marked read too (section 19).
 - Some behavior can be changed on the options page (section 17). There is no other UI, such as toolbar buttons.
 
 ## 2. Packaging / manifest
@@ -23,19 +24,20 @@ This document specifies the extension so it can be implemented from scratch. It 
 | `name` | `Label Chips for Gmail` |
 | `description` | `Shows Gmail labels at the top of each message` |
 | `author` | `leekd123` |
-| `version` | `0.1.2` |
+| `version` | `0.2.0` |
 | `default_locale` | `en` — options page text lives in `_locales/en` and `_locales/ko` (17.2) |
 | `browser_specific_settings.gecko.id` | `label-chips-for-gmail@leekd123` (must not change after the first release — changing it makes it a different extension) |
 | `browser_specific_settings.gecko.strict_min_version` | `121.0` (uses `folders.query`, `MailFolder.id`, and `folderId` in `messages.query`; `messagesPerPage` is TB 120+) |
 | `icons` | `images/icon-32.png`, `icon-48.png`, `icon-64.png` (32/48/64 px PNG, newly made) |
 | `background` | `{ "page": "src/background.html" }` — a **background page** rather than a script list, so that ES modules can be used |
 | `options_ui` | `{ "page": "src/options/options.html" }` — shown in the extension's options tab in the Add-ons Manager |
-| `permissions` | `messagesModify`, `messagesRead`, `accountsRead`, `storage`, `*://dns.google/*` |
+| `permissions` | `messagesModify`, `messagesRead`, `messagesUpdate`, `accountsRead`, `storage`, `*://dns.google/*` |
 
 What each permission is for:
 
 - `messagesModify`: `messageDisplayScripts.register`, and `tabs.executeScript/insertCSS` on already-open message tabs (injecting the script/CSS into the message display document)
-- `messagesRead`: `messageDisplay.getDisplayedMessage`, `messages.query/continueList/abortList`, `messages.onMoved/onCopied/onDeleted/onNewMailReceived`
+- `messagesRead`: `messageDisplay.getDisplayedMessage`, `messages.query/continueList/abortList`, `messages.onMoved/onCopied/onDeleted/onNewMailReceived/onUpdated`
+- `messagesUpdate`: `messages.update` — used only to set `read: true` on other copies of a message (section 19)
 - `accountsRead`: `accounts.get`, `folders.query`, `folders.on*`
 - `*://dns.google/*`: DNS-over-HTTPS calls from the background page
 
@@ -70,6 +72,7 @@ Background page (persistent; all state in memory)
  ├─ Request handler      : handles getLabels requests from the content script, per-tab state
  ├─ Label service        : label cache, sharing of in-flight searches, invalidation
  ├─ Label search         : queries label folders one at a time
+ ├─ Read sync            : marks the other copies of a message read when one copy is read
  ├─ Label folder list    : account folder cache, search target filter, [Gmail] folder detection
  ├─ Google account check : [Gmail] folder → mail domain → MX lookup
  ├─ Settings             : loads and validates stored settings, detects changes
@@ -259,7 +262,7 @@ Background: `messages.query` walks the target folder's messages on Thunderbird's
 11. **Non-blocking rendering**: the content script does not block message display while waiting for the response. The message body appears first and the labels are inserted when the response arrives.
 12. **Non-blocking event listeners**: invalidation listeners and script registration at startup run without being awaited; failures are only logged.
 
-Known limitation (accepted in 0.1.2): `messages.query` walks every header in a folder without an index, and a single folder query cannot be split, so a label folder with a very large number of messages can cause a brief stutter while it is queried.
+Known limitation (accepted in 0.2.0): `messages.query` walks every header in a folder without an index, and a single folder query cannot be split, so a label folder with a very large number of messages can cause a brief stutter while it is queried.
 
 ## 11. Message display script (UI)
 
@@ -287,7 +290,7 @@ Known limitation (accepted in 0.1.2): `messages.query` walks every header in a f
 
 ## 12. Startup (background load order)
 
-1. Register listeners: `runtime.onMessage`, `tabs.onRemoved`, `messages.onMoved/onCopied/onDeleted/onNewMailReceived`, `folders.on*`
+1. Register listeners: `runtime.onMessage`, `tabs.onRemoved`, `messages.onMoved/onCopied/onDeleted/onNewMailReceived`, `folders.on*`, `messages.onUpdated` (section 19)
 2. Start loading settings (not awaited, 17.4) and register the `storage.onChanged` listener
 3. `messageDisplayScripts.register(...)`. Failures are only logged.
 4. Inject the script/CSS into already-open message tabs (section 11). Not awaited.
@@ -302,7 +305,7 @@ Known limitation (accepted in 0.1.2): `messages.query` walks every header in a f
 - No external libraries, build tools or bundlers. Plain JS (ES modules) + CSS.
 - The only external communication is the MX lookup at `dns.google`, and the only data sent is the **domain** of the account's mail address (nothing is sent for `gmail.com`/`googlemail.com` or when a `[Gmail]` folder exists).
 - The only persisted data is user settings. Messages, folders and account information are not stored.
-- Messages and folders are never modified (read-only behavior).
+- The only modification ever made to messages is setting the read flag on other copies of a message that was read (section 19). Messages are never moved, copied, deleted or otherwise changed, and folders are never modified.
 
 ## 15. Acceptance test scenarios
 
@@ -336,6 +339,8 @@ Known limitation (accepted in 0.1.2): `messages.query` walks every header in a f
 | 26 | Quickly go back from message A → B → A before the search finishes | A's labels are shown (not left empty) |
 | 27 | Copy the open message to another label folder and keep it open | The new label chip appears without reopening the message |
 | 27 | Open the options page with the Thunderbird UI in Korean, then in another language (e.g. English, German) | Korean text in Korean; English text otherwise |
+| 28 | A new message labeled by a Gmail filter is unread in INBOX and in the label folder; read it in INBOX | The label folder's unread count drops without opening that folder |
+| 29 | Mark a read message as unread again | The copies in other folders are left as they are |
 
 ## 16. User manual requirements
 
@@ -346,6 +351,7 @@ Known limitation (accepted in 0.1.2): `messages.query` walks every header in a f
 - The extension does not ask the Gmail server; it finds the same message in the folders Thunderbird has downloaded and shows them as labels.
 - Therefore **labels whose folders Thunderbird has not synchronized yet are not shown.**
 - All Mail, Spam and Trash are not shown as labels (they are shown only when they are the folder currently opened).
+- When a message is read in one folder, its copies in the other label folders are marked read as well. Marking a message unread again is not propagated.
 
 ### 16.2 Recommended setting: check all folders for new mail
 
@@ -374,6 +380,7 @@ Point to mention: Option A can make checking for new mail take longer on account
 | A label just added in Gmail on the web is not shown | Same as above (server change not synchronized yet) | Same as above |
 | No labels shown at all | Not recognized as a Google account (POP3 account, non-IMAP account, failed domain MX lookup) | Check that it is an IMAP account. If it was a network problem, open the message again after 5 minutes |
 | All Mail/Spam/Trash not shown as labels | Excluded by default | Turn off the exclusion in the settings if needed (All Mail can be slow) |
+| A message read in one folder still shows as unread in another | That folder is excluded in the settings (All Mail/Spam/Trash), has not been synchronized yet, or more than 50 messages were marked read at once | Open that folder once, or mark the message read there |
 | Labels of the open message do not change | Labels already shown are refreshed only when the message is copied, moved, deleted or received in Thunderbird; folder and settings changes do not refresh them | Select another message, then open it again |
 
 ### 16.4 Settings guide
@@ -441,3 +448,18 @@ For user setting defaults, see 17.1. The following are fixed constants the user 
 | Google MX suffixes | `.google.com`, `.googlemail.com` |
 | Gmail system folder regex | see section 6 step 1 (top-level `[Gmail]` or `[Google Mail]` folder and its subfolders) |
 | DoH endpoint | `https://dns.google/resolve?name=…&type=MX` |
+| Read sync max backlog | 50 messages |
+
+## 19. Read-state propagation
+
+Gmail keeps one read state per message, but Thunderbird keeps one per folder copy and learns about the change in another folder only when it synchronizes that folder. Until then the other label folders keep showing the message as unread. The extension closes this gap locally.
+
+- Trigger: `messages.onUpdated(message, changedProperties)` with `changedProperties.read === true`. Every other change (becoming unread, flagged, tags, junk) is ignored — propagation is **one-way, read only**.
+- Ignored when `message.folder.accountId` or `headerMessageId` is missing, or when the account is not a Google account (section 6).
+- Target folders: the folders that contain the message according to the label search (section 8), except the folder the event came from. The label cache and in-flight searches are shared with `getLabels` (same key); if the cache misses, a search is run with a continue condition that is always `true` and its result is cached as usual. If a joined search was aborted (`null`), one new search is run.
+  - Consequence: folders excluded by the settings (by default All Mail, Spam, Trash) are not updated.
+- For each target folder, in folder order: yield with `setTimeout(0)`, run `messages.query({ headerMessageId, folderId })`, walk every page, and call `messages.update(id, { read: true })` for each copy whose `read` is `false`. A failure in one folder is logged and the remaining folders continue.
+- Messages are processed **one at a time** (a single queue), so these folder queries never run concurrently with each other (section 10.1).
+- A message that is already queued or being processed is not queued again. When the backlog reaches the maximum (section 18), further events are dropped; this bounds the work after a bulk "mark as read".
+- The `onUpdated` events caused by the extension's own `messages.update` calls are ignored (tracked by message id), so propagation never loops.
+- The listener does not wait for this work; failures are only logged (section 13).

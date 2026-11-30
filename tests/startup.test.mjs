@@ -20,7 +20,7 @@ test("registers listeners for messages, tabs, message and folder events, and set
   const b = fake.browser;
   assert.equal(b.runtime.onMessage.listeners.length, 1);
   assert.equal(b.tabs.onRemoved.listeners.length, 1);
-  for (const name of ["onMoved", "onCopied", "onDeleted", "onNewMailReceived"]) {
+  for (const name of ["onMoved", "onCopied", "onDeleted", "onNewMailReceived", "onUpdated"]) {
     assert.equal(b.messages[name].listeners.length, 1, name);
   }
   for (const name of ["onCreated", "onDeleted", "onRenamed", "onMoved"]) {

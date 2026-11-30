@@ -4,7 +4,7 @@
 
 > 영문 [REQUIREMENTS.md](REQUIREMENTS.md)의 한국어 번역본이다. 두 문서의 내용이 다르면 영문판을 따른다.
 
-대상 버전: 0.1.2
+대상 버전: 0.2.0
 이 문서는 확장을 처음부터 구현하기 위한 명세다. 사용자가 관찰하는 동작과, 그 동작을 보장하는 데 필요한 내부 규칙을 모두 적는다.
 `[필수]`는 반드시 지켜야 하는 항목, `[자유]`는 구현 재량 항목이다. 표시가 없는 동작 규칙은 `[필수]`로 본다.
 
@@ -15,6 +15,7 @@
 - Gmail/Google Workspace **IMAP** 계정의 메일을 열면, 그 메일에 붙은 Gmail 라벨을 메일 본문 맨 위에 칩 형태로 보여 준다.
 - Gmail 라벨은 Thunderbird에서 폴더로 나타난다. 따라서 "같은 `Message-ID`를 가진 메일이 들어 있는 폴더들"을 찾아 그 폴더 경로를 라벨로 표시한다.
 - Google 계정이 아니면 아무것도 표시하지 않는다.
+- 메일이 한 폴더에서 읽음으로 바뀌면, 다른 라벨 폴더에 있는 안 읽은 사본도 읽음으로 표시한다(19절).
 - 일부 동작은 설정 화면에서 바꿀 수 있다(17절). 그 외 툴바 버튼 등 다른 UI는 없다.
 
 ## 2. 패키징 / 매니페스트
@@ -25,19 +26,20 @@
 | `name` | `Label Chips for Gmail` |
 | `description` | `Shows Gmail labels at the top of each message` |
 | `author` | `leekd123` |
-| `version` | `0.1.2` |
+| `version` | `0.2.0` |
 | `default_locale` | `en` — 설정 화면 문구는 `_locales/en`, `_locales/ko`에 둔다 (17.2) |
 | `browser_specific_settings.gecko.id` | `label-chips-for-gmail@leekd123` (최초 배포 후에는 변경 금지 — 바꾸면 다른 확장으로 인식됨) |
 | `browser_specific_settings.gecko.strict_min_version` | `121.0` (`folders.query`, `MailFolder.id`, `messages.query`의 `folderId` 사용. `messagesPerPage`는 TB 120+) |
 | `icons` | `images/icon-32.png`, `icon-48.png`, `icon-64.png` (32/48/64px PNG, 새로 제작) |
 | `background` | `{ "page": "src/background.html" }` — ES 모듈을 쓰기 위해 스크립트 목록이 아닌 **백그라운드 페이지** 사용 |
 | `options_ui` | `{ "page": "src/options/options.html" }` — 부가 기능 관리자의 확장 설정 탭에 표시 |
-| `permissions` | `messagesModify`, `messagesRead`, `accountsRead`, `storage`, `*://dns.google/*` |
+| `permissions` | `messagesModify`, `messagesRead`, `messagesUpdate`, `accountsRead`, `storage`, `*://dns.google/*` |
 
 권한 용도:
 
 - `messagesModify`: `messageDisplayScripts.register`, 이미 열려 있는 메일 탭에 대한 `tabs.executeScript/insertCSS` (메일 표시 문서에 스크립트/CSS 주입)
-- `messagesRead`: `messageDisplay.getDisplayedMessage`, `messages.query/continueList/abortList`, `messages.onMoved/onCopied/onDeleted/onNewMailReceived`
+- `messagesRead`: `messageDisplay.getDisplayedMessage`, `messages.query/continueList/abortList`, `messages.onMoved/onCopied/onDeleted/onNewMailReceived/onUpdated`
+- `messagesUpdate`: `messages.update` — 메일의 다른 사본에 `read: true`를 설정하는 데에만 쓴다(19절)
 - `accountsRead`: `accounts.get`, `folders.query`, `folders.on*`
 - `*://dns.google/*`: 백그라운드에서 DNS-over-HTTPS 호출
 
@@ -72,6 +74,7 @@ label-chips/                 저장소 루트
  ├─ 요청 처리기      : content script의 getLabels 요청 처리, 탭별 상태
  ├─ 라벨 서비스      : 라벨 캐시, 진행 중 검색 공유, 무효화
  ├─ 라벨 검색        : 라벨 폴더를 하나씩 조회
+ ├─ 읽음 동기화      : 한 사본을 읽으면 같은 메일의 다른 사본도 읽음으로 표시
  ├─ 라벨 폴더 목록   : 계정 폴더 캐시, 검색 대상 필터, [Gmail] 폴더 감지
  ├─ Google 계정 판별 : [Gmail] 폴더 → 메일 도메인 → MX 조회
  ├─ 설정            : 저장된 설정 로드·검증, 변경 감지
@@ -261,7 +264,7 @@ Gmail에서 라벨 추가/제거/이동은 Thunderbird에서 폴더 간 복사/�
 11. **렌더링 비차단**: content script는 응답을 기다리는 동안 메일 표시를 막지 않는다. 메일 본문이 먼저 보이고 라벨은 응답이 온 뒤 삽입된다.
 12. **이벤트 리스너 비차단**: 무효화 리스너와 시작 시 스크립트 등록은 기다리지 않고 실행하며, 실패는 로그만 남긴다.
 
-알려진 한계(0.1.2에서 허용): `messages.query`는 색인 없이 폴더의 모든 헤더를 순회하고, 폴더 하나의 조회 자체는 쪼갤 수 없으므로, 메일이 매우 많은 단일 라벨 폴더는 그 폴더를 조회하는 동안 짧게 끊길 수 있다.
+알려진 한계(0.2.0에서 허용): `messages.query`는 색인 없이 폴더의 모든 헤더를 순회하고, 폴더 하나의 조회 자체는 쪼갤 수 없으므로, 메일이 매우 많은 단일 라벨 폴더는 그 폴더를 조회하는 동안 짧게 끊길 수 있다.
 
 ## 11. 메일 표시 스크립트 (UI)
 
@@ -289,7 +292,7 @@ Gmail에서 라벨 추가/제거/이동은 Thunderbird에서 폴더 간 복사/�
 
 ## 12. 시작 시 동작 (백그라운드 로드 순서)
 
-1. `runtime.onMessage`, `tabs.onRemoved`, `messages.onMoved/onCopied/onDeleted/onNewMailReceived`, `folders.on*` 리스너 등록
+1. `runtime.onMessage`, `tabs.onRemoved`, `messages.onMoved/onCopied/onDeleted/onNewMailReceived`, `folders.on*`, `messages.onUpdated`(19절) 리스너 등록
 2. 설정 로드 시작(기다리지 않음, 17.4)과 `storage.onChanged` 리스너 등록
 3. `messageDisplayScripts.register(...)`. 실패는 로그만.
 4. 이미 열려 있는 메일 탭에 스크립트/CSS 주입(11절). 기다리지 않음.
@@ -304,7 +307,7 @@ Gmail에서 라벨 추가/제거/이동은 Thunderbird에서 폴더 간 복사/�
 - 외부 라이브러리·빌드 도구·번들러 없음. 순수 JS(ES 모듈) + CSS.
 - 외부 통신은 `dns.google` MX 조회뿐이며, 전송되는 것은 계정 메일 주소의 **도메인**뿐이다(`gmail.com`/`googlemail.com`이거나 `[Gmail]` 폴더가 있으면 전송 없음).
 - 영구 저장 데이터는 사용자 설정뿐이다. 메일·폴더·계정 정보는 저장하지 않는다.
-- 메일·폴더를 수정하지 않는다(읽기 전용 동작).
+- 메일에 가하는 수정은 읽은 메일의 다른 사본에 읽음 표시를 하는 것 하나뿐이다(19절). 메일을 이동·복사·삭제하거나 그 밖의 방식으로 바꾸지 않으며, 폴더는 수정하지 않는다.
 
 ## 15. 인수 테스트 시나리오
 
@@ -338,6 +341,8 @@ Gmail에서 라벨 추가/제거/이동은 Thunderbird에서 폴더 간 복사/�
 | 26 | 검색이 끝나기 전에 메일 A → B → A로 빠르게 되돌아옴 | A의 라벨이 표시됨 (빈 채로 남지 않음) |
 | 27 | 열려 있는 메일을 다른 라벨 폴더로 복사하고 그대로 열어 둠 | 메일을 다시 열지 않아도 새 라벨 칩이 나타남 |
 | 27 | Thunderbird UI를 한국어로, 그다음 다른 언어(예: 영어, 독일어)로 두고 설정 화면 열기 | 한국어일 때는 한국어, 그 밖에는 영어로 표시 |
+| 28 | Gmail 필터로 라벨이 붙은 새 메일이 INBOX와 라벨 폴더 양쪽에서 안 읽음 상태일 때 INBOX에서 읽기 | 라벨 폴더를 열지 않아도 그 폴더의 안 읽은 메일 수가 줄어듦 |
+| 29 | 읽은 메일을 다시 안 읽음으로 표시 | 다른 폴더의 사본은 그대로 둠 |
 
 ## 16. 사용자 매뉴얼 요구사항
 
@@ -348,6 +353,7 @@ Gmail에서 라벨 추가/제거/이동은 Thunderbird에서 폴더 간 복사/�
 - 이 확장은 Gmail 서버에 직접 묻지 않고, Thunderbird가 내려받은 폴더들에서 같은 메일을 찾아 라벨로 보여 준다.
 - 따라서 **Thunderbird가 아직 동기화하지 않은 라벨 폴더의 라벨은 표시되지 않는다.**
 - 전체보관함·스팸·휴지통은 라벨로 표시하지 않는다(현재 열어 본 폴더인 경우만 표시).
+- 한 폴더에서 메일을 읽으면 다른 라벨 폴더에 있는 사본도 읽음으로 표시한다. 다시 안 읽음으로 바꾸는 것은 전파하지 않는다.
 
 ### 16.2 권장 설정: 모든 폴더에서 새 메일 확인
 
@@ -376,6 +382,7 @@ Thunderbird는 기본적으로 받은편지함만 새 메일을 확인한다. Gm
 | 방금 Gmail 웹에서 붙인 라벨이 안 보임 | 위와 같음 (서버 변경이 아직 동기화되지 않음) | 위와 같음 |
 | 라벨이 전혀 표시되지 않음 | Google 계정으로 판별되지 않음 (POP3 계정, IMAP이 아닌 계정, 도메인 MX 조회 실패) | IMAP 계정인지 확인. 네트워크 문제였다면 5분 뒤 메일을 다시 연다 |
 | 전체보관함/스팸/휴지통이 라벨로 안 보임 | 기본 설정에서 제외됨 | 필요하면 설정에서 제외를 끈다 (전체보관함은 느려질 수 있음) |
+| 한 폴더에서 읽은 메일이 다른 폴더에서는 계속 안 읽음으로 보임 | 그 폴더가 설정에서 제외되어 있거나(전체보관함/스팸/휴지통), 아직 동기화되지 않았거나, 한 번에 50개가 넘는 메일을 읽음으로 표시함 | 그 폴더를 한 번 열거나, 거기서 메일을 읽음으로 표시한다 |
 | 열려 있는 메일의 라벨이 바뀌지 않음 | 이미 표시된 라벨은 Thunderbird에서 그 메일이 복사·이동·삭제·수신될 때만 갱신됨. 폴더·설정 변경으로는 갱신하지 않음 | 다른 메일을 선택했다가 다시 연다 |
 
 ### 16.4 설정 안내
@@ -443,3 +450,18 @@ Thunderbird는 기본적으로 받은편지함만 새 메일을 확인한다. Gm
 | Google MX 접미사 | `.google.com`, `.googlemail.com` |
 | Gmail 시스템 폴더 정규식 | 6절 1번 참조 (`[Gmail]` 또는 `[Google Mail]` 최상위 폴더 및 그 하위) |
 | DoH 엔드포인트 | `https://dns.google/resolve?name=…&type=MX` |
+| 읽음 동기화 최대 대기 수 | 메일 50개 |
+
+## 19. 읽음 상태 전파
+
+Gmail은 읽음 상태를 메일마다 하나만 두지만, Thunderbird는 폴더 사본마다 따로 두고 다른 폴더의 변경은 그 폴더를 동기화할 때에야 알게 된다. 그때까지 다른 라벨 폴더에서는 메일이 계속 안 읽음으로 보인다. 확장은 이 차이를 로컬에서 메운다.
+
+- 트리거: `changedProperties.read === true`인 `messages.onUpdated(message, changedProperties)`. 그 밖의 변경(안 읽음으로 바뀜, 별표, 태그, 정크)은 무시한다 — 전파는 **단방향, 읽음만**이다.
+- `message.folder.accountId`나 `headerMessageId`가 없거나, Google 계정이 아니면(6절) 무시한다.
+- 대상 폴더: 라벨 검색(8절) 결과로 그 메일이 들어 있는 폴더 중, 이벤트가 발생한 폴더를 뺀 나머지. 라벨 캐시와 진행 중인 검색을 `getLabels`와 공유한다(같은 키). 캐시에 없으면 계속 조건이 항상 `true`인 검색을 실행하고, 결과는 평소처럼 캐시한다. 합류한 검색이 중단되었으면(`null`) 새 검색을 한 번 실행한다.
+  - 결과적으로 설정에서 제외한 폴더(기본값: 전체보관함, 스팸, 휴지통)는 갱신하지 않는다.
+- 대상 폴더마다 폴더 순서대로: `setTimeout(0)`으로 양보하고, `messages.query({ headerMessageId, folderId })`를 실행해 모든 페이지를 순회하며, `read`가 `false`인 사본마다 `messages.update(id, { read: true })`를 호출한다. 한 폴더에서 실패하면 로그만 남기고 나머지 폴더를 계속한다.
+- 메일은 **한 번에 하나씩** 처리한다(단일 큐). 따라서 이 폴더 조회들은 서로 동시에 실행되지 않는다(10.1).
+- 이미 대기 중이거나 처리 중인 메일은 다시 넣지 않는다. 대기 수가 최대값(18절)에 이르면 이후 이벤트는 버린다. 한꺼번에 "읽음으로 표시"한 뒤의 작업량을 제한하기 위해서다.
+- 확장이 직접 호출한 `messages.update`로 발생한 `onUpdated` 이벤트는 무시한다(메일 id로 추적). 따라서 전파가 반복되지 않는다.
+- 리스너는 이 작업을 기다리지 않으며, 실패는 로그만 남긴다(13절).

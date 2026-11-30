@@ -3,7 +3,7 @@
   "name": "Label Chips for Gmail",
   "description": "Shows Gmail labels at the top of each message",
   "author": "leekd123",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "default_locale": "en",
   "browser_specific_settings": {
     "gecko": {
@@ -25,6 +25,7 @@
   "permissions": [
     "messagesModify",
     "messagesRead",
+    "messagesUpdate",
     "accountsRead",
     "storage",
     "*://dns.google/*"
