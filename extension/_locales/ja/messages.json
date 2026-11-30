@@ -1,0 +1,53 @@
+{
+  "optionsTitle": {
+    "message": "Label Chips for Gmail の設定"
+  },
+  "sectionSearch": {
+    "message": "検索"
+  },
+  "excludeArchivesLabel": {
+    "message": "すべてのメールを除外"
+  },
+  "excludeArchivesDesc": {
+    "message": "すべてのメール（[Gmail]/All Mail）をラベル検索の対象から外します。"
+  },
+  "excludeArchivesWarning": {
+    "message": "オフにすると、メッセージを開くたびにすべてのメールを検索するため、Thunderbird の動作が遅くなったり、一時的に固まったりすることがあります。"
+  },
+  "excludeJunkLabel": {
+    "message": "迷惑メールを除外"
+  },
+  "excludeJunkDesc": {
+    "message": "迷惑メールフォルダーをラベル検索の対象から外します。"
+  },
+  "excludeTrashLabel": {
+    "message": "ゴミ箱を除外"
+  },
+  "excludeTrashDesc": {
+    "message": "ゴミ箱フォルダーをラベル検索の対象から外します。"
+  },
+  "sectionCache": {
+    "message": "キャッシュ"
+  },
+  "labelCacheMinutesLabel": {
+    "message": "ラベルキャッシュの保持時間（分）"
+  },
+  "labelCacheMinutesDesc": {
+    "message": "一度見つけたラベルを、再検索せずに表示する時間です。$MIN$～$MAX$ 分、既定値は $DEFAULT$ 分。",
+    "placeholders": {
+      "min": { "content": "$1" },
+      "max": { "content": "$2" },
+      "default": { "content": "$3" }
+    }
+  },
+  "labelCacheMinutesError": {
+    "message": "$MIN$～$MAX$ の整数を入力してください。（保存されません）",
+    "placeholders": {
+      "min": { "content": "$1" },
+      "max": { "content": "$2" }
+    }
+  },
+  "resetButton": {
+    "message": "既定値に戻す"
+  }
+}

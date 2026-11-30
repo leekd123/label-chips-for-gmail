@@ -25,7 +25,7 @@ This document specifies the extension so it can be implemented from scratch. It 
 | `description` | `Shows Gmail labels at the top of each message` |
 | `author` | `leekd123` |
 | `version` | `0.2.0` |
-| `default_locale` | `en` — options page text lives in `_locales/en` and `_locales/ko` (17.2) |
+| `default_locale` | `en` — options page text lives in `_locales/en`, `_locales/ko` and `_locales/ja` (17.2) |
 | `browser_specific_settings.gecko.id` | `label-chips-for-gmail@leekd123` (must not change after the first release — changing it makes it a different extension) |
 | `browser_specific_settings.gecko.strict_min_version` | `121.0` (uses `folders.query`, `MailFolder.id`, and `folderId` in `messages.query`; `messagesPerPage` is TB 120+) |
 | `icons` | `images/icon-32.png`, `icon-48.png`, `icon-64.png` (32/48/64 px PNG, newly made) |
@@ -51,7 +51,7 @@ Project structure:
 label-chips/                 repository root
   extension/                 extension source (the contents of this folder become the xpi as-is)
     manifest.json
-    _locales/              options page text (en, ko)
+    _locales/              options page text (en, ko, ja)
     images/
     src/
       background.html        background page (loads ES modules)
@@ -338,7 +338,7 @@ Known limitation (accepted in 0.2.0): `messages.query` walks every header in a f
 | 25 | Restart Thunderbird | Changed settings are kept |
 | 26 | Quickly go back from message A → B → A before the search finishes | A's labels are shown (not left empty) |
 | 27 | Copy the open message to another label folder and keep it open | The new label chip appears without reopening the message |
-| 27 | Open the options page with the Thunderbird UI in Korean, then in another language (e.g. English, German) | Korean text in Korean; English text otherwise |
+| 27 | Open the options page with the Thunderbird UI in Korean, in Japanese, then in another language (e.g. English, German) | Korean text in Korean; Japanese text in Japanese; English text otherwise |
 | 28 | A new message labeled by a Gmail filter is unread in INBOX and in the label folder; read it in INBOX | The label folder's unread count drops without opening that folder |
 | 29 | Mark a read message as unread again | The copies in other folders are left as they are |
 
@@ -409,7 +409,7 @@ Values not in this table (the fixed constants in section 18) cannot be changed b
   - "Restore defaults" button
 - Each item has a one-line description below it. The following item shows a warning:
   - Exclude All Mail: "When turned off, All Mail is searched every time you open a message, which can make Thunderbird slow or freeze briefly."
-- Language: all text on the page (title, section names, item names, descriptions, warning, error, button) comes from `_locales/<lang>/messages.json` through `browser.i18n.getMessage`. Supported languages are English (`en`, `default_locale`) and Korean (`ko`); Thunderbird picks one from its UI language and falls back to English. Numbers in messages (range, default) are filled in from the constants in the shared settings module, not written into the message text. The HTML holds the English text as a fallback.
+- Language: all text on the page (title, section names, item names, descriptions, warning, error, button) comes from `_locales/<lang>/messages.json` through `browser.i18n.getMessage`. Supported languages are English (`en`, `default_locale`), Korean (`ko`) and Japanese (`ja`); every locale defines the same message keys and placeholders as English; Thunderbird picks one from its UI language and falls back to English. Numbers in messages (range, default) are filled in from the constants in the shared settings module, not written into the message text. The HTML holds the English text as a fallback.
 - Saving: no save button; values are saved as soon as they change (`change` event).
 - Validation: if a value is not an integer or is outside the allowed range, it is not saved and an error is shown next to that input. Other items can still be saved.
 - "Restore defaults" saves every item as its default and updates the screen.
