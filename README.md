@@ -91,6 +91,17 @@ The **Appearance** section changes how the chips look. Nothing set means the bui
 
 This creates `.deploy/label-chips-<version>.xpi`.
 
+### Uploading to addons.thunderbird.net
+
+```powershell
+pwsh ./upload-atn.ps1 -DryRun   # build and check the API key and version; uploads nothing
+pwsh ./upload-atn.ps1           # build, upload as a new version, wait for validation
+```
+
+- Needs PowerShell 7 and the API key from ATN Developer Hub → Manage API Keys, stored as the user environment variables `ATN_JWT_ISSUER` and `ATN_JWT_SECRET`.
+- Bump `version` in `manifest.json` first; an existing version is refused.
+- ATN's API only accepts the file. Enter the release notes and the notes to reviewer on the ATN website afterwards (the script prints the link).
+
 ## Testing
 
 Uses the built-in test runner of Node.js 22 or later (no external packages, no `package.json`).

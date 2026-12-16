@@ -14,6 +14,7 @@ Thunderbird MailExtension(MV2). Gmail IMAP 계정의 메일 본문 상단에 라
 - `extension/` — 이 폴더 내용이 그대로 xpi가 된다. 확장에 들어가면 안 되는 파일은 여기에 두지 않는다.
   - `manifest.json`, `images/`, `src/background.html`, `src/background/`(ES 모듈), `src/content/`(메일 표시 스크립트 + CSS), `src/options/`(설정 화면)
 - `deploy.ps1` — `.deploy/label-chips-<version>.xpi` 생성.
+- `upload-atn.ps1` — 빌드 후 ATN에 새 버전 업로드(v4 API). 키는 사용자 환경 변수 `ATN_JWT_ISSUER`/`ATN_JWT_SECRET`. 버전 노트·검토자 메모는 API로 못 넣으므로 웹에서 입력.
 
 ## 규칙
 

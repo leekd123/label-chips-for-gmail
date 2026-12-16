@@ -91,6 +91,17 @@ Thunderbird는 기본적으로 받은편지함만 새 메일을 확인합니다.
 
 `.deploy/label-chips-<version>.xpi`가 생성된다.
 
+### addons.thunderbird.net에 올리기
+
+```powershell
+pwsh ./upload-atn.ps1 -DryRun   # 빌드와 API 키·버전 확인만, 업로드하지 않음
+pwsh ./upload-atn.ps1           # 빌드, 새 버전 업로드, 자동 검사 대기
+```
+
+- PowerShell 7과 ATN Developer Hub → Manage API Keys에서 받은 키가 필요하다. 키는 사용자 환경 변수 `ATN_JWT_ISSUER`, `ATN_JWT_SECRET`에 둔다.
+- 먼저 `manifest.json`의 `version`을 올린다. 이미 있는 버전은 거부된다.
+- ATN API는 파일만 받는다. 버전 노트와 검토자 메모는 업로드 후 ATN 웹사이트에서 입력한다(스크립트가 링크를 출력한다).
+
 ## 테스트
 
 Node.js 22 이상의 내장 테스트 러너를 쓴다(외부 패키지·`package.json` 없음).
