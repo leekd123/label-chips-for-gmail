@@ -139,6 +139,10 @@ Thunderbird → 부가 기능 및 테마 → 톱니바퀴 → 부가 기능 디�
 
 개발용 프로필에 Gmail 계정(IMAP)을 한 번 추가하고, 폴더가 나타날 때까지 기다린 뒤 위와 같이 임시 부가 기능을 로드한다.
 
+## 감사의 말
+
+Łukasz Nojek의 [GMail Labels](https://addons.thunderbird.net/thunderbird/addon/gmail-labels/)(MIT 라이선스)에서 영감을 받았다. `labels.css`의 기본 칩 스타일은 그 부가 기능을 바탕으로 했다.
+
 ## 라이선스
 
 [MIT](LICENSE)

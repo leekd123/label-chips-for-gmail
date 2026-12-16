@@ -139,6 +139,10 @@ Start it alongside your normal Thunderbird:
 
 Add a Gmail account (IMAP) to the development profile once, wait for the folders to appear, then load the temporary add-on as above.
 
+## Acknowledgements
+
+Inspired by [GMail Labels](https://addons.thunderbird.net/thunderbird/addon/gmail-labels/) by Łukasz Nojek (MIT License). The default chip style in `labels.css` is based on that add-on.
+
 ## License
 
 [MIT](LICENSE)
