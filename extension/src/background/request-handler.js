@@ -3,7 +3,8 @@
 import { toLabelPath } from "./folders.js";
 import { isGoogleAccount } from "./google-account.js";
 import { getCachedLabels, getOrStartSearch, makeLabelKey } from "./label-service.js";
-import { loadSettings } from "./settings.js";
+import { buildAppearanceCss } from "../shared/settings.js";
+import { getSettings, loadSettings } from "./settings.js";
 
 /** tabId -> { requestId: number, displayedKey: string|null } */
 const tabStates = new Map();
@@ -74,7 +75,7 @@ async function handleGetLabels(tabId) {
 
   const cached = getCachedLabels(key);
   if (cached !== undefined) {
-    return buildResponse(cached, currentPath);
+    return respondWithLabels(tabId, cached, currentPath);
   }
 
   const isGoogle = await isGoogleAccount(accountId);
@@ -102,7 +103,21 @@ async function handleGetLabels(tabId) {
       return emptyResponse();
     }
   }
-  return buildResponse(paths, currentPath);
+  return respondWithLabels(tabId, paths, currentPath);
+}
+
+/** Layers the user's appearance CSS before the chips are drawn (spec 5, 11). */
+async function respondWithLabels(tabId, paths, currentPath) {
+  const response = buildResponse(paths, currentPath);
+  const code = buildAppearanceCss(getSettings());
+  if (response.labels.length > 0 && code !== "") {
+    try {
+      await browser.tabs.insertCSS(tabId, { code });
+    } catch (error) {
+      console.error("Label Chips: failed to insert appearance CSS", error);
+    }
+  }
+  return response;
 }
 
 /** Current folder first, then the rest in folder order (spec 7). */

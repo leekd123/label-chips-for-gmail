@@ -47,6 +47,95 @@
       "max": { "content": "$2" }
     }
   },
+  "sectionAppearance": {
+    "message": "모양"
+  },
+  "modeGeneral": {
+    "message": "일반"
+  },
+  "modeAdvanced": {
+    "message": "고급"
+  },
+  "labelsBackgroundLabel": {
+    "message": "칩 줄 배경색"
+  },
+  "labelBackgroundLabel": {
+    "message": "칩 배경색"
+  },
+  "labelColorLabel": {
+    "message": "칩 글자색"
+  },
+  "activeLabelBackgroundLabel": {
+    "message": "현재 폴더 칩 배경색"
+  },
+  "activeLabelColorLabel": {
+    "message": "현재 폴더 칩 글자색"
+  },
+  "colorAuto": {
+    "message": "자동 (테마 따라감)"
+  },
+  "colorDefault": {
+    "message": "기본값"
+  },
+  "fontFamilyLabel": {
+    "message": "글꼴"
+  },
+  "fontFamilyDesc": {
+    "message": "이 컴퓨터에 설치된 글꼴 이름입니다. 비우면 기본 글꼴을 씁니다."
+  },
+  "fontFamilyFormatError": {
+    "message": "글자, 숫자, 공백, _ . - 만 쓸 수 있습니다. (저장되지 않음)"
+  },
+  "fontFamilyMissingError": {
+    "message": "설치되지 않은 글꼴입니다. (저장되지 않음)"
+  },
+  "fontSizeLabel": {
+    "message": "글자 크기 (px)"
+  },
+  "fontSizeDesc": {
+    "message": "비우면 기본 크기를 씁니다. $MIN$–$MAX$.",
+    "placeholders": {
+      "min": { "content": "$1" },
+      "max": { "content": "$2" }
+    }
+  },
+  "fontSizeError": {
+    "message": "$MIN$–$MAX$ 사이의 정수를 입력하거나 비워 두세요. (저장되지 않음)",
+    "placeholders": {
+      "min": { "content": "$1" },
+      "max": { "content": "$2" }
+    }
+  },
+  "customCssNotice": {
+    "message": "고급 탭의 사용자 CSS가 적용 중입니다. 같은 속성은 사용자 CSS가 우선합니다."
+  },
+  "appliedCssLabel": {
+    "message": "적용 중인 CSS (읽기 전용)"
+  },
+  "appliedCssDesc": {
+    "message": "기본 스타일과, 그 뒤에 일반 탭 설정으로 만든 CSS입니다."
+  },
+  "customCssLabel": {
+    "message": "사용자 CSS"
+  },
+  "customCssDesc": {
+    "message": "위 CSS 뒤에 덧붙습니다. 입력란을 벗어나면 저장됩니다. url(, @import, image(, image-set(, src(, 역슬래시는 쓸 수 없습니다. 최대 $MAX$자.",
+    "placeholders": {
+      "max": { "content": "$1" }
+    }
+  },
+  "customCssForbiddenError": {
+    "message": "url(, @import, image(, image-set(, src(, 역슬래시는 쓸 수 없습니다. (저장되지 않음)"
+  },
+  "customCssLengthError": {
+    "message": "최대 $MAX$자까지 입력할 수 있습니다. (저장되지 않음)",
+    "placeholders": {
+      "max": { "content": "$1" }
+    }
+  },
+  "previewLabel": {
+    "message": "미리보기"
+  },
   "resetButton": {
     "message": "기본값으로 되돌리기"
   }

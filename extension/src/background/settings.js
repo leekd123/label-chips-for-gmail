@@ -1,6 +1,11 @@
 // In-memory copy of the user settings (spec 17.4).
 
-import { DEFAULT_SETTINGS, SETTINGS_KEY, normalizeSettings } from "../shared/settings.js";
+import {
+  DEFAULT_SETTINGS,
+  SEARCH_SETTING_KEYS,
+  SETTINGS_KEY,
+  normalizeSettings,
+} from "../shared/settings.js";
 
 let current = { ...DEFAULT_SETTINGS };
 let loadPromise = null;
@@ -29,13 +34,19 @@ export function loadSettings() {
   return loadPromise;
 }
 
-/** Calls `onChange` after the in-memory settings have been updated. */
-export function watchSettings(onChange) {
+/**
+ * Calls `onSearchChange` after the in-memory settings have been updated, but only
+ * when a setting that affects search results changed (appearance-only changes skip it).
+ */
+export function watchSettings(onSearchChange) {
   browser.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local" || !Object.hasOwn(changes, SETTINGS_KEY)) {
       return;
     }
+    const previous = current;
     current = normalizeSettings(changes[SETTINGS_KEY].newValue);
-    onChange();
+    if (SEARCH_SETTING_KEYS.some((key) => previous[key] !== current[key])) {
+      onSearchChange();
+    }
   });
 }

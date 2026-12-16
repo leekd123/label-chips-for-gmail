@@ -2,7 +2,7 @@
 
 [한국어](REQUIREMENTS.ko.md) | **English**
 
-Target version: 0.2.0
+Target version: 0.3.0
 This document specifies the extension so it can be implemented from scratch. It describes both the behavior users observe and the internal rules needed to guarantee that behavior.
 `[Required]` marks items that must be followed; `[Free]` marks items left to the implementer. Behavior rules without a mark are treated as `[Required]`.
 
@@ -24,7 +24,7 @@ This document specifies the extension so it can be implemented from scratch. It 
 | `name` | `Label Chips for Gmail` |
 | `description` | `Shows Gmail labels at the top of each message` |
 | `author` | `leekd123` |
-| `version` | `0.2.0` |
+| `version` | `0.3.0` |
 | `default_locale` | `en` — options page text lives in `_locales/en`, `_locales/ko` and `_locales/ja` (17.2) |
 | `browser_specific_settings.gecko.id` | `label-chips-for-gmail@leekd123` (must not change after the first release — changing it makes it a different extension) |
 | `browser_specific_settings.gecko.strict_min_version` | `121.0` (uses `folders.query`, `MailFolder.id`, and `folderId` in `messages.query`; `messagesPerPage` is TB 120+) |
@@ -69,13 +69,13 @@ Build (`deploy.ps1`, PowerShell): zip the **contents** of `extension/` (not the 
 
 ```
 Background page (persistent; all state in memory)
- ├─ Request handler      : handles getLabels requests from the content script, per-tab state
+ ├─ Request handler      : handles getLabels requests from the content script, per-tab state, appearance CSS insertion
  ├─ Label service        : label cache, sharing of in-flight searches, invalidation
  ├─ Label search         : queries label folders one at a time
  ├─ Read sync            : marks the other copies of a message read when one copy is read
  ├─ Label folder list    : account folder cache, search target filter, [Gmail] folder detection
  ├─ Google account check : [Gmail] folder → mail domain → MX lookup
- ├─ Settings             : loads and validates stored settings, detects changes
+ ├─ Settings             : loads and validates stored settings, detects changes, builds the appearance CSS
  └─ TTL/LRU cache
 Message display script (injected every time a message is displayed)
  └─ getLabels request → renders the response into the DOM
@@ -110,6 +110,10 @@ Per-tab state `tabStates: Map<tabId, { requestId: number, displayedKey: string|n
 7. If `isGoogleAccount(accountId)` is `false`, or the request is stale after the check, return `{labels: []}`.
 8. Run the label search (section 8). The continue condition is "`key` is still the `displayedKey` of **any tab**".
 9. If stale, return `{labels: []}`. If the search result is `null` (aborted) but the request is not stale — this is the case of moving to another message and back, joining a search that had already decided to abort — run step 8 again **once only**. If that result is also `null`, or the request is stale afterwards, return `{labels: []}`; otherwise build the response.
+10. Appearance CSS: right before returning a response whose `labels` is not empty (steps 6 and 9), if the appearance CSS (17.5) of the current settings is not `""`, call `tabs.insertCSS(tabId, { code })` and wait for it, so the chips are never drawn in the base look first.
+    - A failure is logged with `console.error` and the response is sent unchanged (section 13). There is no stale check after the call; a document without chips is not affected by it.
+    - If the CSS is `""`, `insertCSS` is not called.
+    - The CSS may be inserted more than once into the same document (e.g. the chip refresh in 9.3). That is allowed: the same content gives the same result, and after a settings change the later insertion wins.
 
 On `tabs.onRemoved`, delete the state for that `tabId`.
 
@@ -229,7 +233,7 @@ Adding, removing or moving a label in Gmail appears in Thunderbird as copying, m
 | `messages.onDeleted(list)` | Per-message invalidation for every message in the list |
 | `messages.onNewMailReceived(folder, messages)` — registered with `addListener(listener, true)` | Per-message invalidation for every message in `messages` |
 | `folders.onCreated / onDeleted / onRenamed / onMoved` | Clear the whole folder list cache + clear the whole label cache + mark all in-flight searches as cancelled |
-| User settings change (`storage.onChanged`) | Clear the whole label cache + mark all in-flight searches as cancelled (17.4) |
+| Change to a search setting (`storage.onChanged`) | Clear the whole label cache + mark all in-flight searches as cancelled (17.4). Appearance-only changes do nothing |
 
 - Message lists may be paginated. While `page.id` is present, walk to the end with `messages.continueList`. Exceptions while walking are only logged. Listeners do not wait for this work.
 - **Per-message invalidation** (`accountId` = `message.folder?.accountId`, `headerMessageId`; ignore the message if either is missing):
@@ -262,7 +266,7 @@ Background: `messages.query` walks the target folder's messages on Thunderbird's
 11. **Non-blocking rendering**: the content script does not block message display while waiting for the response. The message body appears first and the labels are inserted when the response arrives.
 12. **Non-blocking event listeners**: invalidation listeners and script registration at startup run without being awaited; failures are only logged.
 
-Known limitation (accepted in 0.2.0): `messages.query` walks every header in a folder without an index, and a single folder query cannot be split, so a label folder with a very large number of messages can cause a brief stutter while it is queried.
+Known limitation (accepted in 0.3.0): `messages.query` walks every header in a folder without an index, and a single folder query cannot be split, so a label folder with a very large number of messages can cause a brief stutter while it is queried.
 
 ## 11. Message display script (UI)
 
@@ -286,6 +290,7 @@ Known limitation (accepted in 0.2.0): `messages.query` walks every header in a f
 
   - The label row stays fixed at the top of the body while scrolling.
   - The class prefix `lc-` avoids conflicts with the message body's CSS.
+  - The table above is the base stylesheet (`labels.css`, registered with the script). The user's appearance settings (17.1) are layered over it as `base stylesheet → generated CSS → custom CSS` (section 5 step 10, 17.5). A later layer wins for the same property.
 - Label chips are display-only. They have no click behavior.
 
 ## 12. Startup (background load order)
@@ -341,6 +346,20 @@ Known limitation (accepted in 0.2.0): `messages.query` walks every header in a f
 | 27 | Open the options page with the Thunderbird UI in Korean, in Japanese, then in another language (e.g. English, German) | Korean text in Korean; Japanese text in Japanese; English text otherwise |
 | 28 | A new message labeled by a Gmail filter is unread in INBOX and in the label folder; read it in INBOX | The label folder's unread count drops without opening that folder |
 | 29 | Mark a read message as unread again | The copies in other folders are left as they are |
+| 30 | Appearance settings never changed | Looks exactly like the base styles. `insertCSS` is not called |
+| 31 | Set only the chip background, then open a message | Other chips use the new color; the current folder chip stays grey |
+| 32 | Set only the chip text color | Both the other chips and the current folder chip use the new text color |
+| 33 | Untick "Auto" for the label row background and pick a color; dark mode | The chosen color is used (it does not follow the theme). Ticking "Auto" again follows the theme |
+| 34 | Enter an installed font name (e.g. `Malgun Gothic`, `맑은 고딕`) / a font that is not installed / `Arial"; color: red` | Saved and applied / not saved, "not installed" error / not saved, format error |
+| 35 | Font size `7`, `33` or `1.5` | Not saved; an error is shown |
+| 36 | Enter `.lc-label { border: 1px solid red; }` in Custom CSS | Saved; the preview and the next message opened show the border |
+| 37 | Change the chip background in the General tab, then view the Advanced tab | The read-only CSS shows the new color; the Custom CSS is unchanged |
+| 38 | Set the same property differently in the General tab and Custom CSS | The Custom CSS value is shown. The General tab shows the notice |
+| 39 | Custom CSS containing `url(`, `@import`, `image-set(` or `\`, or 10,001 characters | Not saved; an error is shown |
+| 40 | Custom CSS `body { display: none }`, open a message, then "Restore defaults" and open it again | The body is hidden, then shown normally |
+| 41 | Change only appearance settings and reopen a message opened before | Shown in the new look from the cache, without a new search |
+| 42 | Change any appearance value on the options page | The preview changes right away; the Custom CSS does not change the look of the options page itself |
+| 43 | Open messages in the 3-pane view, a message tab and a separate window | All three use the same look |
 
 ## 16. User manual requirements
 
@@ -381,11 +400,13 @@ Point to mention: Option A can make checking for new mail take longer on account
 | No labels shown at all | Not recognized as a Google account (POP3 account, non-IMAP account, failed domain MX lookup) | Check that it is an IMAP account. If it was a network problem, open the message again after 5 minutes |
 | All Mail/Spam/Trash not shown as labels | Excluded by default | Turn off the exclusion in the settings if needed (All Mail can be slow) |
 | A message read in one folder still shows as unread in another | That folder is excluded in the settings (All Mail/Spam/Trash), has not been synchronized yet, or more than 50 messages were marked read at once | Open that folder once, or mark the message read there |
+| Messages look wrong after editing Custom CSS | The Custom CSS affects more than the chips | Clear the Custom CSS or run "Restore defaults", then open the message again |
+| An installed font is reported as not installed | A privacy setting such as `privacy.resistFingerprinting` hides installed fonts | Turn that setting off, or leave the font empty |
 | Labels of the open message do not change | Labels already shown are refreshed only when the message is copied, moved, deleted or received in Thunderbird; folder and settings changes do not refresh them | Select another message, then open it again |
 
 ### 16.4 Settings guide
 
-The README covers how to open the options page (Add-ons Manager → Extensions → Options) and, for each item in 17.1, its description, default and caveats.
+The README covers how to open the options page (Add-ons Manager → Extensions → Options) and, for each item in 17.1, its description, default and caveats. For the appearance items it also covers: the General and Advanced tabs and the preview, the layering order (17.5), the class names, the forbidden Custom CSS tokens and why they are forbidden, that changes appear the next time a message is displayed, and how to recover from Custom CSS that breaks the message view.
 
 ## 17. User settings
 
@@ -397,6 +418,16 @@ The README covers how to open the options page (Add-ons Manager → Extensions �
 | `excludeJunk` | Exclude Spam | Boolean | `true` | — | 8.1 |
 | `excludeTrash` | Exclude Trash | Boolean | `true` | — | 8.1 |
 | `labelCacheMinutes` | Label cache lifetime (minutes) | Integer | `30` | `1`–`1440` | 9.2 |
+| `labelsBackground` | Label row background | Color or `null` | `null` (auto: `Canvas`, follows the theme) | `#rrggbb` | 17.5 |
+| `labelBackground` | Chip background | Color or `null` | `null` | `#rrggbb` | 17.5 |
+| `labelColor` | Chip text | Color or `null` | `null` | `#rrggbb` | 17.5 |
+| `activeLabelBackground` | Current folder chip background | Color or `null` | `null` | `#rrggbb` | 17.5 |
+| `activeLabelColor` | Current folder chip text | Color or `null` | `null` | `#rrggbb` | 17.5 |
+| `fontFamily` | Font | String or `null` | `null` | 17.3 | 17.5 |
+| `fontSize` | Font size (px) | Integer or `null` | `null` | `8`–`32` | 17.5 |
+| `customCss` | Custom CSS | String | `""` | 17.3 | 17.5 |
+
+The last eight items are the **appearance** items. Their default is "not set" (`null`, or `""` for `customCss`), which means the base stylesheet (section 11) applies. Values of the base stylesheet are never copied into the settings, so a later change to the base stylesheet also reaches users who never touched these items. The label row has no text, so it has no text color item. If the current folder chip text is not set, it inherits the chip text color.
 
 Values not in this table (the fixed constants in section 18) cannot be changed by the user.
 
@@ -406,6 +437,7 @@ Values not in this table (the fixed constants in section 18) cannot be changed b
 - Layout:
   - "Search" section: three checkboxes for excluded folders
   - "Cache" section: label cache lifetime (number input)
+  - "Appearance" section: switch between a General and an Advanced tab, and a preview below both
   - "Restore defaults" button
 - Each item has a one-line description below it. The following item shows a warning:
   - Exclude All Mail: "When turned off, All Mail is searched every time you open a message, which can make Thunderbird slow or freeze briefly."
@@ -415,23 +447,56 @@ Values not in this table (the fixed constants in section 18) cannot be changed b
 - "Restore defaults" saves every item as its default and updates the screen.
 - When the page opens, it reads and shows the stored values. If nothing is stored, it shows the defaults.
 - Follows the light/dark color scheme.
+- Appearance, General tab:
+  - Each color item is a "Default" checkbox paired with `<input type="color">` (for the label row the checkbox reads "Auto (follow theme)"). Ticked: the value is `null` and the color input is disabled. Unticking enables the color input and saves the color it shows right away; it starts at the base stylesheet's color (label row: `#ffffff`).
+  - Font: text input; empty = `null`. On `change` it must pass the format check and the installed check (17.3) to be saved. Otherwise it is not saved and an error is shown, with different text for "format" and "not installed".
+  - Font size: number input; empty = `null`. Not an integer or out of range → not saved, error shown.
+  - If `customCss` is not empty, a one-line notice says that the Custom CSS is in use and wins for the same properties.
+- Appearance, Advanced tab:
+  - A read-only area shows the base stylesheet (read with `fetch` from `labels.css`) followed by the CSS generated from the General tab (17.5 without `customCss`). It is updated whenever a General tab value is saved.
+  - A Custom CSS `<textarea>` is validated on `change` (when focus leaves it). Invalid → not saved, error shown, with different text for forbidden tokens and length.
+  - The tab choice is only a view and is not stored; the page opens on the General tab. All three layers apply whichever tab is shown.
+- Preview: always visible below both tabs. Inside a **Shadow DOM**, a label row is drawn with the real classes (sample chips `INBOX` (current folder), `Work`, `Projects/Alpha`), styled with the base stylesheet plus the 17.5 CSS of the **saved** settings. Input that failed validation is never applied. The Shadow DOM keeps the Custom CSS from changing the options page itself.
 
 ### 17.3 Storage format
 
 - Storage: `browser.storage.local`, key `settings`, value is one object with the keys from 17.1.
 - Validate item by item when reading. Missing items, or items with the wrong type or range, are replaced individually with their defaults. Unknown keys are ignored.
 - The validation and default logic is a module shared by the background and the options page.
+- Appearance item validation:
+  - Colors: `null`, or a string matching `/^#[0-9a-f]{6}$/i`.
+  - Font size: `null`, or an integer from `8` to `32`.
+  - Font (format only, in both the background and the options page): `null`, or a string of 1–100 characters without leading or trailing spaces that matches `/^[\p{L}\p{N} _.-]+$/u`. Quotes, backslashes, commas, semicolons and braces are not allowed, so the value can be placed inside `"…"` in the generated CSS as-is.
+  - Font installed check (options page only, on input): measure the width of a fixed text mixing Latin, Hangul and kana with canvas `measureText` at `72px`; for each of `monospace`, `serif`, `sans-serif`, compare `72px "<name>", <generic>` with `72px <generic>`. If any width differs, the font is installed. `document.fonts.check()` is not used (it is always `true` for system fonts). The background does not check this; a font removed later just falls back to the default fonts.
+  - Custom CSS: a string of at most 10,000 characters whose lowercased text contains none of `url(`, `@import`, `image(`, `image-set(`, `src(`, `\`. These would make the message document fetch something from the network, bypassing Thunderbird's remote content blocking, or hide such a token behind a CSS escape. CSS syntax and selectors are not checked.
 
 ### 17.4 How the background applies settings
 
 - The background keeps the valid settings in memory, and the search and cache logic reads these in-memory values **synchronously** (storage is never read during a search).
 - Load once with `storage.local.get` at startup. `getLabels` requests that arrive before loading finishes wait for it (section 5 step 0). If loading fails, log it and use the defaults.
-- On `storage.onChanged` (area `local`, key `settings`), update the in-memory values, then **clear the whole label cache and mark all in-flight searches as cancelled** (the same as the full invalidation in 9.3), so no results computed with the old settings remain.
+- On `storage.onChanged` (area `local`, key `settings`), update the in-memory values. Then, only if one of the **search settings** (`excludeArchives`, `excludeJunk`, `excludeTrash`, `labelCacheMinutes`) differs from its previous value, **clear the whole label cache and mark all in-flight searches as cancelled** (the same as the full invalidation in 9.3), so no results computed with the old settings remain.
+  - Appearance-only changes do not touch the cache: it stores paths only, and the appearance CSS is built from the in-memory settings for each response.
   - The folder list cache is not cleared (it stores the unfiltered original and does not depend on settings).
   - The Google account cache is not cleared either.
 - Changed settings take effect **from the next time a message is opened**, without restarting. Labels already shown are not refreshed.
 - The label cache lifetime used for an entry's expiry is the setting at the time the entry is stored.
 - A search in progress runs to the end with the settings at its start (the target folder list is fixed when the search starts). Its result is not cached because of the cancellation mark.
+
+### 17.5 Appearance CSS
+
+The shared settings module builds it with a pure function `buildAppearanceCss(settings): string`, in this fixed order and format:
+
+```css
+.lc-labels { background-color: <labelsBackground>; }
+.lc-label { background: <labelBackground>; color: <labelColor>; font-family: "<fontFamily>", "Open Sans", system-ui, sans-serif; font-size: <fontSize>px; }
+.lc-label-active { background: <active background>; color: <activeLabelColor>; }
+<customCss>
+```
+
+- Declarations for `null` items are left out; a rule with no declarations is left out; an empty `customCss` is left out. Parts are joined with a newline. With every item at its default the result is `""`.
+- `<active background>` is `activeLabelBackground`; if that is `null` but `labelBackground` is set, the base active color `rgb(131, 131, 131)`; otherwise no declaration. Reason: the generated `.lc-label { background }` is inserted after the base stylesheet and would override its `.lc-label-active { background }`, so the current folder chip would lose its grey.
+- Selectors are the same single classes as the base stylesheet (no extra specificity), so a Custom CSS rule with the same selector wins by order alone.
+- The default font list follows the chosen font, so a missing font falls back to the base fonts.
 
 ## 18. Constants
 

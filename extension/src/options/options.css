@@ -68,3 +68,54 @@ input[type="number"] {
 button {
   margin-top: 0.5rem;
 }
+
+h3 {
+  font-size: 1em;
+  margin: 1rem 0 0.4rem;
+}
+
+.modes {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.8rem;
+}
+
+.modes button {
+  margin-top: 0;
+}
+
+.modes button[aria-pressed="true"] {
+  font-weight: bold;
+}
+
+.color-row {
+  display: grid;
+  grid-template-columns: 16rem auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+#panel-general .desc,
+#panel-advanced .desc,
+#panel-general .warning {
+  margin-left: 0;
+}
+
+input[type="text"] {
+  width: 14rem;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.3rem;
+  font: 12px ui-monospace, monospace;
+}
+
+#preview {
+  border: 1px solid color-mix(in srgb, CanvasText 30%, transparent);
+  border-radius: 4px;
+  overflow: hidden;
+}

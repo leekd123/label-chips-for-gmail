@@ -48,7 +48,22 @@ Open **Add-ons Manager → Extensions → Label Chips for Gmail → Options**. C
 | Exclude Trash | Leaves the Trash folder out of the label search. | On | |
 | Label cache lifetime (minutes) | How long labels, once found, are shown without searching again. | 30 | Only integers from 1 to 1440 are saved. Out-of-range input shows an error and the previous value is kept. |
 
-Copying, moving or deleting messages, receiving new mail, folder changes and settings changes trigger a new search regardless of the cache lifetime.
+Copying, moving or deleting messages, receiving new mail, folder changes and changes to the four items above trigger a new search regardless of the cache lifetime. Appearance changes do not.
+
+#### Appearance
+
+The **Appearance** section changes how the chips look. Nothing set means the built-in look. A preview below both tabs shows the saved result.
+
+- **General** tab: label row background, chip background and text, current folder chip background and text, font and font size.
+  - Each color has a **Default** checkbox (for the label row: **Auto (follow theme)**, which follows light/dark mode). Untick it to pick a color.
+  - Setting only the chip background keeps the grey current folder chip. Setting only the chip text color also applies to the current folder chip.
+  - Font: the name of a font installed on this computer (e.g. `Malgun Gothic`). Letters, digits, spaces and `_ . -` only; a font that is not installed is not saved. Empty = default font.
+  - Font size: 8–32 px. Empty = default (14 px).
+- **Advanced** tab: shows the CSS in use (built-in style + CSS made from the General tab, read-only) and a **Custom CSS** box for your own CSS.
+  - The layers apply in this order: built-in style → General tab → Custom CSS. A later layer wins for the same property, so Custom CSS beats the General tab. Changing the General tab never clears your Custom CSS.
+  - Classes: `.lc-labels` (label row), `.lc-label` (chip), `.lc-label-active` (current folder chip).
+  - `url(`, `@import`, `image(`, `image-set(`, `src(` and backslashes are rejected, so the message view never loads anything from the network because of this CSS. Up to 10000 characters. Saved when you leave the box.
+  - Selectors are not restricted. CSS that targets the message itself (e.g. `body`) can break how mail is shown; clear the box or use **Restore defaults** to undo it.
 
 ## Troubleshooting
 
@@ -59,6 +74,8 @@ Copying, moving or deleting messages, receiving new mail, folder changes and set
 | No labels are shown at all | The account was not recognized as a Google account (POP3 account, non-IMAP account, failed MX lookup for the domain) | Make sure it is an IMAP account. If it was a network problem, open the message again after 5 minutes. |
 | All Mail / Spam / Trash are not shown as labels | They are excluded by default | Turn off the exclusion in the settings if you need them (All Mail can be slow). |
 | A message read in one folder still shows as unread in another | That folder is excluded in the settings (All Mail / Spam / Trash), has not been synchronized yet, or more than 50 messages were marked read at once | Open that folder once, or mark the message read there. |
+| Messages look wrong after editing Custom CSS | The Custom CSS affects more than the chips | Clear the Custom CSS box or press **Restore defaults**, then open the message again. |
+| A font you have installed is reported as not installed | A privacy setting such as `privacy.resistFingerprinting` hides installed fonts | Turn that setting off, or leave the font empty. |
 | Labels of the open message do not change | Labels already shown are refreshed only when the message is copied, moved, deleted or received in Thunderbird; folder and settings changes do not refresh them | Select another message, then open this one again. |
 
 ## Privacy

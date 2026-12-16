@@ -440,3 +440,84 @@ test("a failing label folder is skipped, not fatal", async () => {
     fake.world.failingFolders.clear();
   }
 });
+
+const SEARCH_DEFAULTS = { excludeArchives: true, excludeJunk: true, excludeTrash: true, labelCacheMinutes: 30 };
+
+test("appearance settings are inserted as CSS into the tab before the labels are answered", async () => {
+  const account = fake.addAccount();
+  const id = fake.addMessage(account, ["/INBOX"]);
+  const tab = newTab();
+  fake.display(tab, account, "/INBOX", id);
+  await setSettings({ ...SEARCH_DEFAULTS, labelColor: "#123456" });
+  try {
+    const response = await getLabels(tab);
+    assert.deepEqual(labels(response), ["*INBOX"]);
+    assert.deepEqual(fake.world.calls.insertCSS, [{ tabId: tab, code: ".lc-label { color: #123456; }" }]);
+  } finally {
+    await setSettings(SEARCH_DEFAULTS);
+  }
+});
+
+test("no appearance CSS is inserted with default settings or when there are no labels", async () => {
+  const account = fake.addAccount();
+  const id = fake.addMessage(account, ["/INBOX"]);
+  const tab = newTab();
+  fake.display(tab, account, "/INBOX", id);
+  await getLabels(tab);
+  assert.equal(fake.world.calls.insertCSS.length, 0, "defaults");
+
+  await setSettings({ ...SEARCH_DEFAULTS, labelColor: "#123456" });
+  try {
+    const other = newTab();
+    const plain = [{ path: "/INBOX", specialUse: ["inbox"] }];
+    const pop = fake.addAccount({ type: "pop3", emails: ["me@gmail.com"], folders: plain });
+    fake.display(other, pop, "/INBOX", fake.addMessage(pop, ["/INBOX"]));
+    assert.deepEqual(await getLabels(other), { labels: [] });
+    assert.equal(fake.world.calls.insertCSS.length, 0, "no labels");
+  } finally {
+    await setSettings(SEARCH_DEFAULTS);
+  }
+});
+
+test("a failing CSS insertion still answers the labels", async () => {
+  const account = fake.addAccount();
+  const id = fake.addMessage(account, ["/INBOX", "/업무"]);
+  const tab = newTab();
+  fake.display(tab, account, "/INBOX", id);
+  fake.world.failingTabs.add(tab);
+  await setSettings({ ...SEARCH_DEFAULTS, fontSize: 20 });
+  try {
+    assert.deepEqual(labels(await getLabels(tab)), ["*INBOX", "업무"]);
+    assert.equal(console.error.mock.callCount(), 1);
+  } finally {
+    fake.world.failingTabs.delete(tab);
+    await setSettings(SEARCH_DEFAULTS);
+  }
+});
+
+test("an appearance-only change keeps the label cache and in-flight searches", async () => {
+  const account = fake.addAccount();
+  const id = fake.addMessage(account, ["/INBOX", "/업무"]);
+  const tab = newTab();
+  fake.display(tab, account, "/INBOX", id);
+  await getLabels(tab);
+  const searched = fake.queriesFor(id).length;
+  await setSettings({ ...SEARCH_DEFAULTS, labelsBackground: "#000000", customCss: ".lc-label { border: 0; }" });
+  try {
+    assert.deepEqual(labels(await getLabels(tab)), ["*INBOX", "업무"]);
+    assert.equal(fake.queriesFor(id).length, searched, "served from the cache");
+
+    const other = newTab();
+    const otherId = fake.addMessage(account, ["/INBOX", "/개인"]);
+    const held = await startHeldSearch(other, account, otherId);
+    await setSettings({ ...SEARCH_DEFAULTS, fontSize: 12 });
+    fake.world.gates.query = null;
+    held.release();
+    assert.deepEqual(labels(await held.response), ["*INBOX", "개인"]);
+    const afterSearch = fake.queriesFor(otherId).length;
+    await getLabels(other);
+    assert.equal(fake.queriesFor(otherId).length, afterSearch, "the in-flight result was cached");
+  } finally {
+    await setSettings(SEARCH_DEFAULTS);
+  }
+});

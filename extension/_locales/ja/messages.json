@@ -47,6 +47,95 @@
       "max": { "content": "$2" }
     }
   },
+  "sectionAppearance": {
+    "message": "外観"
+  },
+  "modeGeneral": {
+    "message": "標準"
+  },
+  "modeAdvanced": {
+    "message": "詳細"
+  },
+  "labelsBackgroundLabel": {
+    "message": "ラベル行の背景色"
+  },
+  "labelBackgroundLabel": {
+    "message": "チップの背景色"
+  },
+  "labelColorLabel": {
+    "message": "チップの文字色"
+  },
+  "activeLabelBackgroundLabel": {
+    "message": "現在のフォルダーのチップの背景色"
+  },
+  "activeLabelColorLabel": {
+    "message": "現在のフォルダーのチップの文字色"
+  },
+  "colorAuto": {
+    "message": "自動（テーマに合わせる）"
+  },
+  "colorDefault": {
+    "message": "既定値"
+  },
+  "fontFamilyLabel": {
+    "message": "フォント"
+  },
+  "fontFamilyDesc": {
+    "message": "このコンピューターにインストールされているフォント名です。空欄にすると既定のフォントを使います。"
+  },
+  "fontFamilyFormatError": {
+    "message": "文字、数字、空白、_ . - のみ使えます。（保存されません）"
+  },
+  "fontFamilyMissingError": {
+    "message": "インストールされていないフォントです。（保存されません）"
+  },
+  "fontSizeLabel": {
+    "message": "文字サイズ（px）"
+  },
+  "fontSizeDesc": {
+    "message": "空欄にすると既定のサイズを使います。$MIN$～$MAX$。",
+    "placeholders": {
+      "min": { "content": "$1" },
+      "max": { "content": "$2" }
+    }
+  },
+  "fontSizeError": {
+    "message": "$MIN$～$MAX$ の整数を入力するか、空欄にしてください。（保存されません）",
+    "placeholders": {
+      "min": { "content": "$1" },
+      "max": { "content": "$2" }
+    }
+  },
+  "customCssNotice": {
+    "message": "詳細タブのカスタム CSS が適用されています。同じプロパティではカスタム CSS が優先されます。"
+  },
+  "appliedCssLabel": {
+    "message": "適用中の CSS（読み取り専用）"
+  },
+  "appliedCssDesc": {
+    "message": "組み込みのスタイルと、その後に標準タブの設定から作られた CSS です。"
+  },
+  "customCssLabel": {
+    "message": "カスタム CSS"
+  },
+  "customCssDesc": {
+    "message": "上の CSS の後に追加されます。入力欄から離れると保存されます。url(、@import、image(、image-set(、src(、バックスラッシュは使えません。最大 $MAX$ 文字。",
+    "placeholders": {
+      "max": { "content": "$1" }
+    }
+  },
+  "customCssForbiddenError": {
+    "message": "url(、@import、image(、image-set(、src(、バックスラッシュは使えません。（保存されません）"
+  },
+  "customCssLengthError": {
+    "message": "最大 $MAX$ 文字までです。（保存されません）",
+    "placeholders": {
+      "max": { "content": "$1" }
+    }
+  },
+  "previewLabel": {
+    "message": "プレビュー"
+  },
   "resetButton": {
     "message": "既定値に戻す"
   }

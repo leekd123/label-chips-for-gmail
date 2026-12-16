@@ -18,7 +18,7 @@ browser.messages.onUpdated.addListener(handleMessageUpdated);
 // 2. Settings: start loading (not awaited) and watch for changes.
 loadSettings();
 watchSettings(() => {
-  // Folder list and Google-account caches are independent of settings (spec 17.4).
+  // Search settings changed. Folder list and Google-account caches do not depend on them (spec 17.4).
   invalidateAllLabels();
 });
 

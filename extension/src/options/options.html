@@ -41,6 +41,81 @@
       </div>
     </section>
 
+    <section>
+      <h2 data-i18n="sectionAppearance">Appearance</h2>
+
+      <div class="modes" role="group">
+        <button type="button" id="mode-general" aria-pressed="true" data-i18n="modeGeneral">General</button>
+        <button type="button" id="mode-advanced" aria-pressed="false" data-i18n="modeAdvanced">Advanced</button>
+      </div>
+
+      <div id="panel-general">
+        <div class="color-row">
+          <span class="name" id="labelsBackground-name" data-i18n="labelsBackgroundLabel">Label row background</span>
+          <label><input type="checkbox" id="labelsBackground-default"> <span data-i18n="colorAuto">Auto (follow theme)</span></label>
+          <input type="color" id="labelsBackground" aria-labelledby="labelsBackground-name">
+        </div>
+        <div class="color-row">
+          <span class="name" id="labelBackground-name" data-i18n="labelBackgroundLabel">Chip background</span>
+          <label><input type="checkbox" id="labelBackground-default"> <span data-i18n="colorDefault">Default</span></label>
+          <input type="color" id="labelBackground" aria-labelledby="labelBackground-name">
+        </div>
+        <div class="color-row">
+          <span class="name" id="labelColor-name" data-i18n="labelColorLabel">Chip text</span>
+          <label><input type="checkbox" id="labelColor-default"> <span data-i18n="colorDefault">Default</span></label>
+          <input type="color" id="labelColor" aria-labelledby="labelColor-name">
+        </div>
+        <div class="color-row">
+          <span class="name" id="activeLabelBackground-name" data-i18n="activeLabelBackgroundLabel">Current folder chip background</span>
+          <label><input type="checkbox" id="activeLabelBackground-default"> <span data-i18n="colorDefault">Default</span></label>
+          <input type="color" id="activeLabelBackground" aria-labelledby="activeLabelBackground-name">
+        </div>
+        <div class="color-row">
+          <span class="name" id="activeLabelColor-name" data-i18n="activeLabelColorLabel">Current folder chip text</span>
+          <label><input type="checkbox" id="activeLabelColor-default"> <span data-i18n="colorDefault">Default</span></label>
+          <input type="color" id="activeLabelColor" aria-labelledby="activeLabelColor-name">
+        </div>
+
+        <div class="field">
+          <label for="fontFamily" data-i18n="fontFamilyLabel">Font</label>
+          <div class="row">
+            <input type="text" id="fontFamily" maxlength="100" spellcheck="false">
+            <span class="error" id="fontFamily-error" role="alert"></span>
+          </div>
+          <p class="desc" data-i18n="fontFamilyDesc">Name of a font installed on this computer. Leave empty for the default font.</p>
+        </div>
+
+        <div class="field">
+          <label for="fontSize" data-i18n="fontSizeLabel">Font size (px)</label>
+          <div class="row">
+            <input type="number" id="fontSize" min="8" max="32" step="1" inputmode="numeric">
+            <span class="error" id="fontSize-error" role="alert"></span>
+          </div>
+          <p class="desc" id="fontSize-desc">Leave empty for the default size. 8–32.</p>
+        </div>
+
+        <p class="warning" id="customCss-notice" hidden data-i18n="customCssNotice">Custom CSS from the Advanced tab is in use. It wins over these settings for the same properties.</p>
+      </div>
+
+      <div id="panel-advanced" hidden>
+        <div class="field">
+          <label for="appliedCss" data-i18n="appliedCssLabel">CSS in use (read-only)</label>
+          <textarea id="appliedCss" rows="10" readonly spellcheck="false"></textarea>
+          <p class="desc" data-i18n="appliedCssDesc">The built-in style followed by the CSS made from the General tab.</p>
+        </div>
+
+        <div class="field">
+          <label for="customCss" data-i18n="customCssLabel">Custom CSS</label>
+          <textarea id="customCss" rows="8" spellcheck="false"></textarea>
+          <span class="error" id="customCss-error" role="alert"></span>
+          <p class="desc" id="customCss-desc">Added after the CSS above. Saved when you leave the box. url(, @import, image(, image-set(, src( and backslashes are not allowed. Up to 10000 characters.</p>
+        </div>
+      </div>
+
+      <h3 data-i18n="previewLabel">Preview</h3>
+      <div id="preview"></div>
+    </section>
+
     <button type="button" id="reset" data-i18n="resetButton">Restore defaults</button>
   </body>
 </html>

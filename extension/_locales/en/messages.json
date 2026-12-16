@@ -47,6 +47,95 @@
       "max": { "content": "$2" }
     }
   },
+  "sectionAppearance": {
+    "message": "Appearance"
+  },
+  "modeGeneral": {
+    "message": "General"
+  },
+  "modeAdvanced": {
+    "message": "Advanced"
+  },
+  "labelsBackgroundLabel": {
+    "message": "Label row background"
+  },
+  "labelBackgroundLabel": {
+    "message": "Chip background"
+  },
+  "labelColorLabel": {
+    "message": "Chip text"
+  },
+  "activeLabelBackgroundLabel": {
+    "message": "Current folder chip background"
+  },
+  "activeLabelColorLabel": {
+    "message": "Current folder chip text"
+  },
+  "colorAuto": {
+    "message": "Auto (follow theme)"
+  },
+  "colorDefault": {
+    "message": "Default"
+  },
+  "fontFamilyLabel": {
+    "message": "Font"
+  },
+  "fontFamilyDesc": {
+    "message": "Name of a font installed on this computer. Leave empty for the default font."
+  },
+  "fontFamilyFormatError": {
+    "message": "Use letters, digits, spaces, _ . - only. (Not saved)"
+  },
+  "fontFamilyMissingError": {
+    "message": "This font is not installed. (Not saved)"
+  },
+  "fontSizeLabel": {
+    "message": "Font size (px)"
+  },
+  "fontSizeDesc": {
+    "message": "Leave empty for the default size. $MIN$–$MAX$.",
+    "placeholders": {
+      "min": { "content": "$1" },
+      "max": { "content": "$2" }
+    }
+  },
+  "fontSizeError": {
+    "message": "Enter a whole number from $MIN$ to $MAX$, or leave it empty. (Not saved)",
+    "placeholders": {
+      "min": { "content": "$1" },
+      "max": { "content": "$2" }
+    }
+  },
+  "customCssNotice": {
+    "message": "Custom CSS from the Advanced tab is in use. It wins over these settings for the same properties."
+  },
+  "appliedCssLabel": {
+    "message": "CSS in use (read-only)"
+  },
+  "appliedCssDesc": {
+    "message": "The built-in style followed by the CSS made from the General tab."
+  },
+  "customCssLabel": {
+    "message": "Custom CSS"
+  },
+  "customCssDesc": {
+    "message": "Added after the CSS above. Saved when you leave the box. url(, @import, image(, image-set(, src( and backslashes are not allowed. Up to $MAX$ characters.",
+    "placeholders": {
+      "max": { "content": "$1" }
+    }
+  },
+  "customCssForbiddenError": {
+    "message": "url(, @import, image(, image-set(, src( and backslashes are not allowed. (Not saved)"
+  },
+  "customCssLengthError": {
+    "message": "Up to $MAX$ characters. (Not saved)",
+    "placeholders": {
+      "max": { "content": "$1" }
+    }
+  },
+  "previewLabel": {
+    "message": "Preview"
+  },
   "resetButton": {
     "message": "Restore defaults"
   }
