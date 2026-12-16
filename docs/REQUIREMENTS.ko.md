@@ -4,7 +4,7 @@
 
 > 영문 [REQUIREMENTS.md](REQUIREMENTS.md)의 한국어 번역본이다. 두 문서의 내용이 다르면 영문판을 따른다.
 
-대상 버전: 0.3.0
+대상 버전: 0.3.1
 이 문서는 확장을 처음부터 구현하기 위한 명세다. 사용자가 관찰하는 동작과, 그 동작을 보장하는 데 필요한 내부 규칙을 모두 적는다.
 `[필수]`는 반드시 지켜야 하는 항목, `[자유]`는 구현 재량 항목이다. 표시가 없는 동작 규칙은 `[필수]`로 본다.
 
@@ -26,7 +26,7 @@
 | `name` | `Label Chips for Gmail` |
 | `description` | `Shows Gmail labels at the top of each message` |
 | `author` | `leekd123` |
-| `version` | `0.3.0` |
+| `version` | `0.3.1` |
 | `default_locale` | `en` — 설정 화면 문구는 `_locales/en`, `_locales/ko`, `_locales/ja`에 둔다 (17.2) |
 | `browser_specific_settings.gecko.id` | `label-chips-for-gmail@leekd123` (최초 배포 후에는 변경 금지 — 바꾸면 다른 확장으로 인식됨) |
 | `browser_specific_settings.gecko.strict_min_version` | `121.0` (`folders.query`, `MailFolder.id`, `messages.query`의 `folderId` 사용. `messagesPerPage`는 TB 120+) |
@@ -280,17 +280,19 @@ Gmail에서 라벨 추가/제거/이동은 Thunderbird에서 폴더 간 복사/�
   1. `{command: "getLabels"}` 전송. 실패하면 조용히 종료.
   2. `labels`가 없거나 비었으면 DOM을 건드리지 않고 종료.
   3. `<div class="lc-labels">` 안에 라벨마다 `<span class="lc-label">`(active면 `lc-label lc-label-active`)를 만들고, 텍스트는 `textContent = path`로 넣는다(HTML 삽입 금지).
-  4. 문서에 이미 `.lc-labels` 요소가 있으면 모두 제거한다(같은 문서에 스크립트가 두 번 주입된 경우의 중복 방지).
-  5. `document.body.prepend(container)` — 본문 맨 앞.
+  4. body의 계산된 `margin` + `padding`을 위·오른쪽·왼쪽별로 읽어(`getComputedStyle(document.body)`) 컨테이너에 사용자 정의 속성 `--lc-body-top`, `--lc-body-right`, `--lc-body-left`(예: `8px`)로 넣는다. 그 밖의 인라인 스타일은 넣지 않으므로 사용자 CSS로 `margin`을 덮어쓸 수 있다.
+  5. 문서에 이미 `.lc-labels` 요소가 있으면 모두 제거한다(같은 문서에 스크립트가 두 번 주입된 경우의 중복 방지).
+  6. `document.body.prepend(container)` — 본문 맨 앞.
 - 스타일:
 
 | 선택자 | 스타일 |
 |---|---|
-| `.lc-labels` | `background-color: Canvas`(라이트/다크 자동 대응 시스템 색), `padding: 0.5rem`, `display: flex`, `flex-wrap: wrap`, `gap: 6px 10px`, `position: sticky; top: 0`, `z-index: 1000` |
+| `.lc-labels` | `background-color: Canvas`(라이트/다크 자동 대응 시스템 색), `margin: calc(-1 * var(--lc-body-top, 0px)) calc(-1 * var(--lc-body-right, 0px)) 0 calc(-1 * var(--lc-body-left, 0px))`, `padding: 0.5rem`, `display: flex`, `flex-wrap: wrap`, `gap: 6px 10px`, `position: sticky; top: 0`, `z-index: 1000` |
 | `.lc-label` | `background: rgb(155, 157, 226)`, `border-radius: 5px`, `padding: 2px 6px`, `color: white`, `font-size: 14px`, `font-family: "Open Sans", system-ui, sans-serif` |
 | `.lc-label-active` | `background: rgb(131, 131, 131)` |
 
   - 라벨 줄은 스크롤해도 본문 상단에 고정된다.
+  - 음수 margin이 body 자체의 여백을 상쇄하므로, body margin을 0으로 둔 메일(대부분의 HTML 메일)이든 여백이 있는 메일(plain text)이든 라벨 줄이 창의 위·왼쪽·오른쪽 끝에 닿는다. 메일 자체의 스타일은 바꾸지 않는다.
   - 클래스 접두사 `lc-`는 메일 본문 CSS와의 충돌 방지용이다.
   - 위 표는 스크립트와 함께 등록하는 기본 스타일시트(`labels.css`)다. 사용자 모양 설정(17.1)은 그 위에 `기본 스타일시트 → 생성 CSS → 사용자 CSS` 순서로 덧씌운다(5절 10단계, 17.5). 같은 속성은 뒤의 것이 이긴다.
 - 라벨 칩은 표시 전용이다. 클릭 동작 없음.
@@ -362,6 +364,7 @@ Gmail에서 라벨 추가/제거/이동은 Thunderbird에서 폴더 간 복사/�
 | 41 | 모양만 바꾸고 전에 열었던 메일 다시 열기 | 다시 검색하지 않고 캐시로 새 모양 표시 |
 | 42 | 설정 화면에서 모양 값을 바꿈 | 미리보기가 바로 바뀜. 사용자 CSS가 설정 화면 자체의 모양을 바꾸지 않음 |
 | 43 | 3단 창, 메일 탭, 별도 창에서 각각 메일 열기 | 세 곳 모두 같은 모양 |
+| 44 | plain text 메일과 body margin이 0인 HTML 메일 열기 | 둘 다 라벨 줄이 위·왼쪽·오른쪽 끝에 틈 없이 붙음 |
 
 ## 16. 사용자 매뉴얼 요구사항
 

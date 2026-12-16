@@ -2,7 +2,7 @@
 
 [한국어](REQUIREMENTS.ko.md) | **English**
 
-Target version: 0.3.0
+Target version: 0.3.1
 This document specifies the extension so it can be implemented from scratch. It describes both the behavior users observe and the internal rules needed to guarantee that behavior.
 `[Required]` marks items that must be followed; `[Free]` marks items left to the implementer. Behavior rules without a mark are treated as `[Required]`.
 
@@ -24,7 +24,7 @@ This document specifies the extension so it can be implemented from scratch. It 
 | `name` | `Label Chips for Gmail` |
 | `description` | `Shows Gmail labels at the top of each message` |
 | `author` | `leekd123` |
-| `version` | `0.3.0` |
+| `version` | `0.3.1` |
 | `default_locale` | `en` — options page text lives in `_locales/en`, `_locales/ko` and `_locales/ja` (17.2) |
 | `browser_specific_settings.gecko.id` | `label-chips-for-gmail@leekd123` (must not change after the first release — changing it makes it a different extension) |
 | `browser_specific_settings.gecko.strict_min_version` | `121.0` (uses `folders.query`, `MailFolder.id`, and `folderId` in `messages.query`; `messagesPerPage` is TB 120+) |
@@ -278,17 +278,19 @@ Known limitation (accepted in 0.3.0): `messages.query` walks every header in a f
   1. Send `{command: "getLabels"}`. On failure, end silently.
   2. If `labels` is missing or empty, end without touching the DOM.
   3. Inside `<div class="lc-labels">`, create a `<span class="lc-label">` for each label (`lc-label lc-label-active` if active), and set the text with `textContent = path` (no HTML insertion).
-  4. If the document already has `.lc-labels` elements, remove them all (prevents duplicates when the script is injected twice into the same document).
-  5. `document.body.prepend(container)` — at the very start of the body.
+  4. Read the body's computed `margin` + `padding` for the top, right and left sides (`getComputedStyle(document.body)`) and set them on the container as the custom properties `--lc-body-top`, `--lc-body-right`, `--lc-body-left` (e.g. `8px`). Set nothing else inline, so the user's CSS can still override `margin`.
+  5. If the document already has `.lc-labels` elements, remove them all (prevents duplicates when the script is injected twice into the same document).
+  6. `document.body.prepend(container)` — at the very start of the body.
 - Styles:
 
 | Selector | Style |
 |---|---|
-| `.lc-labels` | `background-color: Canvas` (system color that follows light/dark automatically), `padding: 0.5rem`, `display: flex`, `flex-wrap: wrap`, `gap: 6px 10px`, `position: sticky; top: 0`, `z-index: 1000` |
+| `.lc-labels` | `background-color: Canvas` (system color that follows light/dark automatically), `margin: calc(-1 * var(--lc-body-top, 0px)) calc(-1 * var(--lc-body-right, 0px)) 0 calc(-1 * var(--lc-body-left, 0px))`, `padding: 0.5rem`, `display: flex`, `flex-wrap: wrap`, `gap: 6px 10px`, `position: sticky; top: 0`, `z-index: 1000` |
 | `.lc-label` | `background: rgb(155, 157, 226)`, `border-radius: 5px`, `padding: 2px 6px`, `color: white`, `font-size: 14px`, `font-family: "Open Sans", system-ui, sans-serif` |
 | `.lc-label-active` | `background: rgb(131, 131, 131)` |
 
   - The label row stays fixed at the top of the body while scrolling.
+  - The negative margin cancels the body's own spacing, so the row reaches the top, left and right window edges whether the message zeroes the body margin (most HTML mail) or keeps it (plain text). The message's own styles are not changed.
   - The class prefix `lc-` avoids conflicts with the message body's CSS.
   - The table above is the base stylesheet (`labels.css`, registered with the script). The user's appearance settings (17.1) are layered over it as `base stylesheet → generated CSS → custom CSS` (section 5 step 10, 17.5). A later layer wins for the same property.
 - Label chips are display-only. They have no click behavior.
@@ -360,6 +362,7 @@ Known limitation (accepted in 0.3.0): `messages.query` walks every header in a f
 | 41 | Change only appearance settings and reopen a message opened before | Shown in the new look from the cache, without a new search |
 | 42 | Change any appearance value on the options page | The preview changes right away; the Custom CSS does not change the look of the options page itself |
 | 43 | Open messages in the 3-pane view, a message tab and a separate window | All three use the same look |
+| 44 | Open a plain-text message and an HTML message whose body margin is 0 | In both, the label row touches the top, left and right edges with no gap |
 
 ## 16. User manual requirements
 

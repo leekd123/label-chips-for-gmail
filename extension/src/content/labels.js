@@ -24,6 +24,16 @@
       container.append(chip);
     }
 
+    // Pass the body's own edge spacing to labels.css so the row reaches the window edges
+    // whether the message zeroes the body margin (most HTML mail) or not (plain text).
+    const bodyStyle = getComputedStyle(document.body);
+    for (const side of ["top", "right", "left"]) {
+      const px =
+        (parseFloat(bodyStyle.getPropertyValue(`margin-${side}`)) || 0) +
+        (parseFloat(bodyStyle.getPropertyValue(`padding-${side}`)) || 0);
+      container.style.setProperty(`--lc-body-${side}`, `${px}px`);
+    }
+
     for (const existing of document.querySelectorAll(".lc-labels")) {
       existing.remove();
     }

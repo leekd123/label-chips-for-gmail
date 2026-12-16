@@ -6,7 +6,7 @@ import vm from "node:vm";
 
 const SOURCE = readFileSync(new URL("../extension/src/content/labels.js", import.meta.url), "utf8");
 
-function createDocument({ existingRows = 0, withBody = true } = {}) {
+function createDocument({ existingRows = 0, withBody = true, bodyStyle = {} } = {}) {
   const makeElement = (tagName) => {
     const element = {
       tagName: tagName.toUpperCase(),
@@ -14,6 +14,12 @@ function createDocument({ existingRows = 0, withBody = true } = {}) {
       textContent: "",
       children: [],
       parent: null,
+      style: {
+        vars: {},
+        setProperty(name, value) {
+          this.vars[name] = value;
+        },
+      },
       append(child) {
         child.parent = element;
         element.children.push(child);
@@ -39,6 +45,7 @@ function createDocument({ existingRows = 0, withBody = true } = {}) {
     body.children.unshift(child);
   };
   body.append(makeElement("p")); // original message content
+  body.computedStyle = bodyStyle;
   const document = {
     body: withBody ? body : null,
     createElement: makeElement,
@@ -65,7 +72,10 @@ async function run(document, sendMessage) {
       },
     },
   };
-  const result = vm.runInNewContext(SOURCE, { browser, document, String });
+  const getComputedStyle = (element) => ({
+    getPropertyValue: (name) => element.computedStyle[name] ?? "",
+  });
+  const result = vm.runInNewContext(SOURCE, { browser, document, String, getComputedStyle });
   for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
   return { result, sent };
 }
@@ -90,6 +100,28 @@ test("sends getLabels and prepends one chip row with classes and text", async ()
     ["SPAN", "lc-label lc-label-active", "INBOX"],
     ["SPAN", "lc-label", "<b>업무</b>"],
   ]);
+});
+
+test("body margin and padding are passed to the row so it can reach the window edges", async () => {
+  const { document, body } = createDocument({
+    bodyStyle: { "margin-top": "8px", "margin-right": "8px", "margin-left": "8px", "padding-left": "4.5px" },
+  });
+  await run(document, async () => ({ labels: [{ path: "INBOX", active: true }] }));
+  assert.deepEqual({ ...rows(body)[0].style.vars }, {
+    "--lc-body-top": "8px",
+    "--lc-body-right": "8px",
+    "--lc-body-left": "12.5px",
+  });
+});
+
+test("a body without margin or padding gives zero offsets", async () => {
+  const { document, body } = createDocument({ bodyStyle: { "margin-top": "0px" } });
+  await run(document, async () => ({ labels: [{ path: "INBOX", active: true }] }));
+  assert.deepEqual({ ...rows(body)[0].style.vars }, {
+    "--lc-body-top": "0px",
+    "--lc-body-right": "0px",
+    "--lc-body-left": "0px",
+  });
 });
 
 test("existing chip rows are replaced so only one remains", async () => {

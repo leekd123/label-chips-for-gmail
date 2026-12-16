@@ -2,6 +2,8 @@
 
 .lc-labels {
   background-color: Canvas;
+  margin: calc(-1 * var(--lc-body-top, 0px)) calc(-1 * var(--lc-body-right, 0px)) 0
+    calc(-1 * var(--lc-body-left, 0px));
   padding: 0.5rem;
   display: flex;
   flex-wrap: wrap;
